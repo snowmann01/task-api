@@ -1,4 +1,6 @@
 const express = require("express");
+const swaggerUi = require("swagger-ui-express");
+const openapi = require("./openapi.json");
 const app = express();
 const PORT = 3000;
 
@@ -80,6 +82,8 @@ app.delete("/tasks/:id", (req, res) => {
   tasks = tasks.filter((t) => t.id !== task.id);
   res.status(204).send();
 });
+
+app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 
 app.use((err, req, res, next) => {
   if (err.type === "entity.parse.failed") {
