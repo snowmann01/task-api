@@ -7,15 +7,6 @@ const PORT = 3000;
 
 app.use(express.json());
 
-let tasks = [
-  { id: 1, title: "Learn HTTP", done: true },
-  { id: 2, title: "Build a CRUD API", done: false },
-  { id: 3, title: "Publish to GitHub", done: false },
-];
-let nextId = 4;
-
-const findTask = (idParam) => tasks.find((t) => t.id === Number(idParam));
-
 const toTask = (row) => ({ id: row.id, title: row.title, done: Boolean(row.done) });
 
 const getTask = (id) => {
@@ -60,9 +51,9 @@ app.post("/tasks", (req, res) => {
 });
 
 app.put("/tasks/:id", (req, res) => {
-  const task = findTask(req.params.id);
+  const task = getTask(req.params.id);
   if (!task) {
-    return res.status(404).json({ error: `Task ${req.params.id} not found` });
+    return res.status(404).json({ error: "Task not found" });
   }
 
   const { title, done } = req.body || {};
@@ -79,17 +70,23 @@ app.put("/tasks/:id", (req, res) => {
     return res.status(400).json({ error: "done must be true or false" });
   }
 
-  if (title !== undefined) task.title = title.trim();
-  if (done !== undefined) task.done = done;
-  res.json(task);
+  const newTitle = title !== undefined ? title.trim() : task.title;
+  const newDone = done !== undefined ? done : task.done;
+
+  db.prepare("UPDATE tasks SET title = ?, done = ? WHERE id = ?").run(
+    newTitle,
+    newDone ? 1 : 0,
+    task.id
+  );
+  res.json(getTask(task.id));
 });
 
 app.delete("/tasks/:id", (req, res) => {
-  const task = findTask(req.params.id);
+  const task = getTask(req.params.id);
   if (!task) {
-    return res.status(404).json({ error: `Task ${req.params.id} not found` });
+    return res.status(404).json({ error: "Task not found" });
   }
-  tasks = tasks.filter((t) => t.id !== task.id);
+  db.prepare("DELETE FROM tasks WHERE id = ?").run(task.id);
   res.status(204).send();
 });
 
