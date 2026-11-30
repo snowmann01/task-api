@@ -53,9 +53,10 @@ app.post("/tasks", (req, res) => {
       .json({ error: "title is required and must be a non-empty string" });
   }
 
-  const task = { id: nextId++, title: title.trim(), done: false };
-  tasks.push(task);
-  res.status(201).json(task);
+  const info = db
+    .prepare("INSERT INTO tasks (title, done) VALUES (?, 0)")
+    .run(title.trim());
+  res.status(201).json(getTask(info.lastInsertRowid));
 });
 
 app.put("/tasks/:id", (req, res) => {
