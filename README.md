@@ -64,5 +64,5 @@ SELECT * FROM tasks WHERE done = 1;
 
 ## Swagger UI
 
-![Swagger UI screenshot](swagger.png)
+<img width="1912" height="962" alt="Screenshot 2026-11-30 000129" src="https://github.com/user-attachments/assets/3b653106-c35d-40e2-91e9-3ab7b304fd34" />
 
