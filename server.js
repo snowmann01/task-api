@@ -16,6 +16,13 @@ let nextId = 4;
 
 const findTask = (idParam) => tasks.find((t) => t.id === Number(idParam));
 
+const toTask = (row) => ({ id: row.id, title: row.title, done: Boolean(row.done) });
+
+const getTask = (id) => {
+  const row = db.prepare("SELECT * FROM tasks WHERE id = ?").get(Number(id));
+  return row ? toTask(row) : undefined;
+};
+
 app.get("/", (req, res) => {
   res.json({ name: "Task API", version: "1.0", endpoints: ["/tasks"] });
 });
@@ -25,13 +32,14 @@ app.get("/health", (req, res) => {
 });
 
 app.get("/tasks", (req, res) => {
-  res.json(tasks);
+  const rows = db.prepare("SELECT * FROM tasks").all();
+  res.json(rows.map(toTask));
 });
 
 app.get("/tasks/:id", (req, res) => {
-  const task = findTask(req.params.id);
+  const task = getTask(req.params.id);
   if (!task) {
-    return res.status(404).json({ error: `Task ${req.params.id} not found` });
+    return res.status(404).json({ error: "Task not found" });
   }
   res.json(task);
 });
