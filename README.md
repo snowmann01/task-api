@@ -1,7 +1,7 @@
 # Task API
 
-A small CRUD API for managing a to-do list, built with Node.js and Express.
-Data is stored in memory only (no database), so it resets whenever the server restarts.
+A CRUD API for managing a to-do list, built with Node.js, Express and SQLite.
+Tasks are stored in a SQLite database, so they survive server restarts.
 
 ## Install and run
 
@@ -11,7 +11,32 @@ npm start
 ```
 
 The server runs at http://localhost:3000.
-Interactive Swagger UI documentation is at http://localhost:3000/docs.
+Swagger UI documentation is at http://localhost:3000/docs.
+
+On first run the app automatically creates the database file, creates the `tasks`
+table, and inserts three example tasks. After that, the examples are not inserted again.
+
+## Why SQLite?
+
+SQLite is a full SQL database that lives in a single file, with no separate
+database server to install or run. That makes it ideal for learning and for small
+projects: anyone who clones this repo can run it with just `npm install`.
+The API layer stays the same if the storage later moves to a bigger database
+such as PostgreSQL.
+
+## Where is the database?
+
+The database is the file `tasks.db`, created automatically in the project root
+(next to `server.js`). It is listed in `.gitignore`, so it is not committed.
+Deleting the file resets the data, and a new one is created on the next start.
+
+## Database structure
+
+| Column | Type | Notes |
+|---|---|---|
+| id | INTEGER | Primary key, assigned automatically |
+| title | TEXT | Required |
+| done | INTEGER | 0 = not done, 1 = done (the API returns true/false) |
 
 ## Endpoints
 
@@ -25,28 +50,19 @@ Interactive Swagger UI documentation is at http://localhost:3000/docs.
 | PUT | `/tasks/:id` | Update title and/or done | 200 | 400, 404 |
 | DELETE | `/tasks/:id` | Delete a task | 204 | 404 |
 
-## Example request
+## Database viewer
 
-```
-curl -i http://localhost:3000/tasks/1
-```
+I explored the database with DB Browser for SQLite:
 
-```
-HTTP/1.1 200 OK
-X-Powered-By: Express
-Content-Type: application/json; charset=utf-8
-Content-Length: 41
-ETag: W/"29-I/MSs/i3I5NYYLwXrJBQG5e9eMw"
-Date: Sun, 29 Nov 2026 18:11:45 GMT
-Connection: keep-alive
-Keep-Alive: timeout=5
+![DB Browser screenshot](db-viewer.png)
 
-{"id":1,"title":"Learn HTTP","done":true}
+Example SQL query I ran:
+
+```sql
+SELECT * FROM tasks WHERE done = 1;
 ```
 
 ## Swagger UI
 
 ![Swagger UI screenshot](swagger.png)
-
-
 
