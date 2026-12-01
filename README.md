@@ -1,42 +1,34 @@
 # Task API
 
-A CRUD API for managing a to-do list, built with Node.js, Express and SQLite.
-Tasks are stored in a SQLite database, so they survive server restarts.
+A CRUD API for managing a to-do list, built with Node.js, Express and PostgreSQL.
+The whole stack (API and database) runs in Docker with one command.
 
-## Install and run
+## Run everything with one command
+
+Requires [Docker Desktop](https://www.docker.com/products/docker-desktop/).
 
 ```bash
-npm install
-npm start
+cp .env.example .env     # on Windows cmd: copy .env.example .env
+docker compose up
 ```
 
-The server runs at http://localhost:3000.
-Swagger UI documentation is at http://localhost:3000/docs.
+The API runs at http://localhost:3000 and Swagger UI is at http://localhost:3000/docs.
+On first run the app creates the `tasks` table and seeds three example tasks.
+Data is kept in a Docker volume (`taskdata`), so it survives `docker compose down` and `up`.
 
-On first run the app automatically creates the database file, creates the `tasks`
-table, and inserts three example tasks. After that, the examples are not inserted again.
+To stop: `docker compose down`. To wipe the data too: `docker compose down -v`.
 
-## Why SQLite?
+## Environment variables
 
-SQLite is a full SQL database that lives in a single file, with no separate
-database server to install or run. That makes it ideal for learning and for small
-projects: anyone who clones this repo can run it with just `npm install`.
-The API layer stays the same if the storage later moves to a bigger database
-such as PostgreSQL.
+Copy `.env.example` to `.env` and edit if you like. The real `.env` is git-ignored.
 
-## Where is the database?
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` | Connection string used when running the API outside Docker |
+| `POSTGRES_PASSWORD` | Database password, used by compose for both services |
 
-The database is the file `tasks.db`, created automatically in the project root
-(next to `server.js`). It is listed in `.gitignore`, so it is not committed.
-Deleting the file resets the data, and a new one is created on the next start.
-
-## Database structure
-
-| Column | Type | Notes |
-|---|---|---|
-| id | INTEGER | Primary key, assigned automatically |
-| title | TEXT | Required |
-| done | INTEGER | 0 = not done, 1 = done (the API returns true/false) |
+Inside Docker, the API reaches the database at host `db` (the compose service name),
+not `localhost`. Compose sets this for the `api` service automatically.
 
 ## Endpoints
 
@@ -50,19 +42,32 @@ Deleting the file resets the data, and a new one is created on the next start.
 | PUT | `/tasks/:id` | Update title and/or done | 200 | 400, 404 |
 | DELETE | `/tasks/:id` | Delete a task | 204 | 404 |
 
-## Database viewer
+## Example request
 
-I explored the database with DB Browser for SQLite:
-
-![DB Browser screenshot](db-viewer.png)
-
-Example SQL query I ran:
-
-```sql
-SELECT * FROM tasks WHERE done = 1;
 ```
+curl -i http://localhost:3000/tasks/1
+```
+
+```
+HTTP/1.1 200 OK
+X-Powered-By: Express
+Content-Type: application/json; charset=utf-8
+Content-Length: 41
+ETag: W/"29-I/MSs/i3I5NYYLwXrJBQG5e9eMw"
+Date: Tue, 01 Dec 2026 22:28:41 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+
+{"id":1,"title":"Learn HTTP","done":true}
+```
+
+## Data in the database
+
+Output of `\dt` and `SELECT * FROM tasks;` inside the Postgres container:
+
+![Postgres data](db-screenshot.png)
 
 ## Swagger UI
 
-<img width="1912" height="962" alt="Screenshot 2026-11-30 000129" src="https://github.com/user-attachments/assets/3b653106-c35d-40e2-91e9-3ab7b304fd34" />
+![Swagger UI](swagger.png)
 
