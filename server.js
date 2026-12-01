@@ -2,6 +2,7 @@ const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 const openapi = require("./openapi.json");
 const db = require("./db");
+const repo = require("./repository");
 const app = express();
 const PORT = 3000;
 
@@ -99,6 +100,14 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
-app.listen(PORT, () => {
-  console.log(`Task API running at http://localhost:${PORT}`);
-});
+repo
+  .init()
+  .then(() => {
+    app.listen(PORT, () => {
+      console.log(`Task API running at http://localhost:${PORT}`);
+    });
+  })
+  .catch((err) => {
+    console.error("Could not connect to Postgres:", err.message);
+    process.exit(1);
+  });
