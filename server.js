@@ -164,23 +164,50 @@ const extractToken = (req) => {
   return token;
 };
 
-app.get(
-  "/protected/profile",
+// ---------- Auth middleware: the one guard for every protected route ----------
+const requireAuth = ah(async (req, res, next) => {
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({ error: "Access token required" });
+  }
+
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data || !data.user) {
+    return res.status(401).json({ error: "Invalid or expired token" });
+  }
+
+  req.user = data.user; // routes after this can use req.user
+  req.token = token;
+  next(); // let the request through to the route
+});
+
+app.get("/protected/profile", requireAuth, (req, res) => {
+  const { id, email, created_at } = req.user;
+  res.json({ id, email, created_at });
+});
+
+// Stage 4 checkpoint: a second protected route with ZERO new auth code
+app.get("/protected/dashboard", requireAuth, (req, res) => {
+  res.json({ message: `Welcome back, ${req.user.email}!` });
+});
+
+app.post(
+  "/auth/logout",
+  requireAuth,
   ah(async (req, res) => {
-    const token = extractToken(req);
-    if (!token) {
-      return res.status(401).json({ error: "Access token required" });
+    // Revoke the session on Supabase's side using this user's token
+    const response = await fetch(`${process.env.SUPABASE_URL}/auth/v1/logout`, {
+      method: "POST",
+      headers: {
+        apikey: process.env.SUPABASE_KEY,
+        Authorization: `Bearer ${req.token}`,
+      },
+    });
+
+    if (!response.ok) {
+      return res.status(500).json({ error: "Logout failed" });
     }
-
-    // Ask Supabase whether this token is real (a network call, so the answer is trustworthy)
-    const { data, error } = await supabase.auth.getUser(token);
-
-    if (error || !data || !data.user) {
-      return res.status(401).json({ error: "Invalid or expired token" });
-    }
-
-    const { id, email, created_at } = data.user;
-    res.json({ id, email, created_at });
+    res.status(204).send();
   })
 );
 
