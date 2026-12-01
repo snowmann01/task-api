@@ -1,7 +1,6 @@
 const express = require("express");
 const swaggerUi = require("swagger-ui-express");
 const openapi = require("./openapi.json");
-const db = require("./db");
 const repo = require("./repository");
 const app = express();
 const PORT = 3000;
@@ -14,13 +13,6 @@ const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch
 // Valid ids are whole numbers that fit in a Postgres integer; anything else is "not found"
 const parseId = (value) =>
   /^\d+$/.test(value) && Number(value) <= 2147483647 ? Number(value) : null;
-
-const toTask = (row) => ({ id: row.id, title: row.title, done: Boolean(row.done) });
-
-const getTask = (id) => {
-  const row = db.prepare("SELECT * FROM tasks WHERE id = ?").get(Number(id));
-  return row ? toTask(row) : undefined;
-};
 
 app.get("/", (req, res) => {
   res.json({ name: "Task API", version: "1.0", endpoints: ["/tasks"] });
