@@ -101,6 +101,55 @@ app.delete(
   })
 );
 
+// ---------- Auth: signup & login (Supabase does the real work) ----------
+const isNonEmptyString = (v) => typeof v === "string" && v.trim() !== "";
+
+app.post(
+  "/auth/signup",
+  ah(async (req, res) => {
+    const { email, password } = req.body || {};
+
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
+      return res.status(400).json({ error: "email and password are required" });
+    }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+    });
+
+    if (error) {
+      return res.status(400).json({ error: error.message });
+    }
+    res.status(201).json(data.user);
+  })
+);
+
+app.post(
+  "/auth/login",
+  ah(async (req, res) => {
+    const { email, password } = req.body || {};
+
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
+      return res.status(400).json({ error: "email and password are required" });
+    }
+
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    if (error || !data.session) {
+      return res.status(401).json({ error: "Invalid login credentials" });
+    }
+
+    res.status(200).json({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+    });
+  })
+);
+
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 
 app.use((err, req, res, next) => {
