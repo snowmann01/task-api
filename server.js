@@ -49,60 +49,63 @@ app.get(
   })
 );
 
-app.post("/tasks", (req, res) => {
-  const { title } = req.body || {};
+app.post(
+  "/tasks",
+  ah(async (req, res) => {
+    const { title } = req.body || {};
 
-  if (typeof title !== "string" || title.trim() === "") {
-    return res
-      .status(400)
-      .json({ error: "title is required and must be a non-empty string" });
-  }
+    if (typeof title !== "string" || title.trim() === "") {
+      return res
+        .status(400)
+        .json({ error: "title is required and must be a non-empty string" });
+    }
 
-  const info = db
-    .prepare("INSERT INTO tasks (title, done) VALUES (?, 0)")
-    .run(title.trim());
-  res.status(201).json(getTask(info.lastInsertRowid));
-});
+    const task = await repo.create(title.trim());
+    res.status(201).json(task);
+  })
+);
 
-app.put("/tasks/:id", (req, res) => {
-  const task = getTask(req.params.id);
-  if (!task) {
-    return res.status(404).json({ error: "Task not found" });
-  }
+app.put(
+  "/tasks/:id",
+  ah(async (req, res) => {
+    const id = parseId(req.params.id);
+    const task = id === null ? undefined : await repo.getById(id);
+    if (!task) {
+      return res.status(404).json({ error: "Task not found" });
+    }
 
-  const { title, done } = req.body || {};
+    const { title, done } = req.body || {};
 
-  if (title === undefined && done === undefined) {
-    return res
-      .status(400)
-      .json({ error: "Provide title and/or done in the request body" });
-  }
-  if (title !== undefined && (typeof title !== "string" || title.trim() === "")) {
-    return res.status(400).json({ error: "title must be a non-empty string" });
-  }
-  if (done !== undefined && typeof done !== "boolean") {
-    return res.status(400).json({ error: "done must be true or false" });
-  }
+    if (title === undefined && done === undefined) {
+      return res
+        .status(400)
+        .json({ error: "Provide title and/or done in the request body" });
+    }
+    if (title !== undefined && (typeof title !== "string" || title.trim() === "")) {
+      return res.status(400).json({ error: "title must be a non-empty string" });
+    }
+    if (done !== undefined && typeof done !== "boolean") {
+      return res.status(400).json({ error: "done must be true or false" });
+    }
 
-  const newTitle = title !== undefined ? title.trim() : task.title;
-  const newDone = done !== undefined ? done : task.done;
+    const newTitle = title !== undefined ? title.trim() : task.title;
+    const newDone = done !== undefined ? done : task.done;
 
-  db.prepare("UPDATE tasks SET title = ?, done = ? WHERE id = ?").run(
-    newTitle,
-    newDone ? 1 : 0,
-    task.id
-  );
-  res.json(getTask(task.id));
-});
+    res.json(await repo.update(id, newTitle, newDone));
+  })
+);
 
-app.delete("/tasks/:id", (req, res) => {
-  const task = getTask(req.params.id);
-  if (!task) {
-    return res.status(404).json({ error: "Task not found" });
-  }
-  db.prepare("DELETE FROM tasks WHERE id = ?").run(task.id);
-  res.status(204).send();
-});
+app.delete(
+  "/tasks/:id",
+  ah(async (req, res) => {
+    const id = parseId(req.params.id);
+    const deleted = id === null ? false : await repo.remove(id);
+    if (!deleted) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+    res.status(204).send();
+  })
+);
 
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 
