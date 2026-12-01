@@ -8,6 +8,13 @@ const PORT = 3000;
 
 app.use(express.json());
 
+// Wraps async routes so errors reach the error handler instead of crashing Node
+const ah = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+// Valid ids are whole numbers that fit in a Postgres integer; anything else is "not found"
+const parseId = (value) =>
+  /^\d+$/.test(value) && Number(value) <= 2147483647 ? Number(value) : null;
+
 const toTask = (row) => ({ id: row.id, title: row.title, done: Boolean(row.done) });
 
 const getTask = (id) => {
@@ -23,18 +30,24 @@ app.get("/health", (req, res) => {
   res.json({ status: "ok" });
 });
 
-app.get("/tasks", (req, res) => {
-  const rows = db.prepare("SELECT * FROM tasks").all();
-  res.json(rows.map(toTask));
-});
+app.get(
+  "/tasks",
+  ah(async (req, res) => {
+    res.json(await repo.getAll());
+  })
+);
 
-app.get("/tasks/:id", (req, res) => {
-  const task = getTask(req.params.id);
-  if (!task) {
-    return res.status(404).json({ error: "Task not found" });
-  }
-  res.json(task);
-});
+app.get(
+  "/tasks/:id",
+  ah(async (req, res) => {
+    const id = parseId(req.params.id);
+    const task = id === null ? undefined : await repo.getById(id);
+    if (!task) {
+      return res.status(404).json({ error: "Task not found" });
+    }
+    res.json(task);
+  })
+);
 
 app.post("/tasks", (req, res) => {
   const { title } = req.body || {};

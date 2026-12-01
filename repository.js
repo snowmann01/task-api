@@ -28,4 +28,35 @@ async function init() {
   }
 }
 
-module.exports = { pool, init };
+async function getAll() {
+  const { rows } = await pool.query("SELECT * FROM tasks ORDER BY id");
+  return rows;
+}
+
+async function getById(id) {
+  const { rows } = await pool.query("SELECT * FROM tasks WHERE id = $1", [id]);
+  return rows[0]; // undefined if no such task
+}
+
+async function create(title) {
+  const { rows } = await pool.query(
+    "INSERT INTO tasks (title, done) VALUES ($1, $2) RETURNING *",
+    [title, false]
+  );
+  return rows[0];
+}
+
+async function update(id, title, done) {
+  const { rows } = await pool.query(
+    "UPDATE tasks SET title = $1, done = $2 WHERE id = $3 RETURNING *",
+    [title, done, id]
+  );
+  return rows[0];
+}
+
+async function remove(id) {
+  const result = await pool.query("DELETE FROM tasks WHERE id = $1", [id]);
+  return result.rowCount > 0; // true if a row was deleted
+}
+
+module.exports = { pool, init, getAll, getById, create, update, remove };
