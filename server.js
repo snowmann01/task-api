@@ -164,14 +164,25 @@ const extractToken = (req) => {
   return token;
 };
 
-app.get("/protected/profile", (req, res) => {
-  const token = extractToken(req);
-  if (!token) {
-    return res.status(401).json({ error: "Access token required" });
-  }
-  // Stage 3 will verify the token. For now we only check that one was sent.
-  res.json({ message: "A token was presented (not verified yet)" });
-});
+app.get(
+  "/protected/profile",
+  ah(async (req, res) => {
+    const token = extractToken(req);
+    if (!token) {
+      return res.status(401).json({ error: "Access token required" });
+    }
+
+    // Ask Supabase whether this token is real (a network call, so the answer is trustworthy)
+    const { data, error } = await supabase.auth.getUser(token);
+
+    if (error || !data || !data.user) {
+      return res.status(401).json({ error: "Invalid or expired token" });
+    }
+
+    const { id, email, created_at } = data.user;
+    res.json({ id, email, created_at });
+  })
+);
 
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 
