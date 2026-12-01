@@ -150,6 +150,29 @@ app.post(
   })
 );
 
+// ---------- Public & protected routes ----------
+app.get("/public/info", (req, res) => {
+  res.json({ message: "Welcome stranger! This info is public." });
+});
+
+// Pulls the token out of "Authorization: Bearer <token>"; returns null if missing or malformed
+const extractToken = (req) => {
+  const header = req.headers.authorization;
+  if (typeof header !== "string") return null;
+  const [scheme, token] = header.split(" ");
+  if (scheme !== "Bearer" || !token) return null;
+  return token;
+};
+
+app.get("/protected/profile", (req, res) => {
+  const token = extractToken(req);
+  if (!token) {
+    return res.status(401).json({ error: "Access token required" });
+  }
+  // Stage 3 will verify the token. For now we only check that one was sent.
+  res.json({ message: "A token was presented (not verified yet)" });
+});
+
 app.use("/docs", swaggerUi.serve, swaggerUi.setup(openapi));
 
 app.use((err, req, res, next) => {
