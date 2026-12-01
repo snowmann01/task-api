@@ -4,6 +4,7 @@ node_modules/
 tasks.db
 
 # Environment variables
+#docker
 .env
 
 # Debug logs
